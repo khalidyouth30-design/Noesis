@@ -1,0 +1,6 @@
+{
+  "name": "Noesis",
+  "description": "An advanced reasoning AI workspace with a visible thinking brain, web grounding, multimodal vision, synced chats, and customizable intelligence settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

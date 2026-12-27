@@ -1,0 +1,338 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile isolated to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address (PII, owner-only).",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "User Settings",
+      "description": "Per-user AI brain, warmth, memory, NCODE, and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark", "system"]
+        },
+        "fontSize": {
+          "type": "string",
+          "enum": ["compact", "comfortable", "large"]
+        },
+        "defaultMode": {
+          "type": "string",
+          "enum": ["noisis08", "low", "mid", "high", "xhigh", "ultra", "quick", "balanced", "deep"]
+        },
+        "webSearchDefault": {
+          "type": "boolean"
+        },
+        "urlContextDefault": {
+          "type": "boolean"
+        },
+        "showThinkingDefault": {
+          "type": "boolean"
+        },
+        "sendOnEnter": {
+          "type": "boolean"
+        },
+        "autoTitleChats": {
+          "type": "boolean"
+        },
+        "neuralVoiceEnabled": {
+          "type": "boolean"
+        },
+        "ttsVoice": {
+          "type": "string",
+          "enum": ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"]
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["precise", "balanced", "creative", "concise", "socratic"]
+        },
+        "directness": {
+          "type": "string",
+          "enum": ["standard", "direct", "minimal_guardrails"]
+        },
+        "responseLength": {
+          "type": "string",
+          "enum": ["brief", "balanced", "detailed"]
+        },
+        "warmth": {
+          "type": "string",
+          "enum": ["warm", "balanced", "crisp"]
+        },
+        "thinkingPolicy": {
+          "type": "string",
+          "enum": ["free", "balanced", "focused"]
+        },
+        "creativityLevel": {
+          "type": "string",
+          "enum": ["grounded", "balanced", "inventive"]
+        },
+        "autoSaveMemories": {
+          "type": "boolean"
+        },
+        "memoryContextLimit": {
+          "type": "integer"
+        },
+        "autoRunProjects": {
+          "type": "boolean"
+        },
+        "compactCodeFont": {
+          "type": "boolean"
+        },
+        "aboutUser": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "responseInstructions": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "theme",
+        "defaultMode",
+        "webSearchDefault",
+        "urlContextDefault",
+        "showThinkingDefault",
+        "sendOnEnter",
+        "tone",
+        "aboutUser",
+        "responseInstructions",
+        "updatedAt"
+      ]
+    },
+    "Memory": {
+      "title": "User Memory",
+      "description": "A durable fact, preference, goal, or project note saved for a user across chats.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["preference", "project", "goal", "fact", "style"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "content", "category", "createdAt", "updatedAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A single conversation thread owned by one authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["noisis08", "low", "mid", "high", "xhigh", "ultra", "quick", "balanced", "deep"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "mode",
+        "pinned",
+        "messageCount",
+        "lastMessagePreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A user prompt or assistant response inside a chat thread.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "thinking": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "thinkingDurationMs": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["noisis08", "low", "mid", "high", "xhigh", "ultra", "quick", "balanced", "deep"]
+        },
+        "modelName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sources": {
+          "type": "array",
+          "description": "Up to 20 web citation source objects ({ title, url })."
+        },
+        "attachmentNames": {
+          "type": "array",
+          "description": "Up to 5 filenames attached to the prompt."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "chatId", "ownerId", "role", "content", "mode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user account profile containing PII email."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "UserSettings" },
+      "description": "User brain settings and UI preferences (document ID: preferences)."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "Memory" },
+      "description": "User-owned long-term memories recalled across conversations."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "Chat" },
+      "description": "Conversation threads scoped strictly to their owner."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Messages belonging to a chat thread, protected by Master Gate on parent chat ownership."
+    }
+  }
+}

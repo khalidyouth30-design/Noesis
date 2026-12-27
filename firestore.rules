@@ -1,0 +1,382 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Hardened Global Primitives
+    // ------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isCreator() {
+      return isVerified() && request.auth.token.email == 'khalidyouth30@gmail.com';
+    }
+
+    function isValidMode(mode) {
+      return mode in ['noisis08', 'low', 'mid', 'high', 'quick', 'balanced', 'deep']
+        || (mode in ['xhigh', 'ultra'] && isCreator());
+    }
+
+    function isValidTone(tone) {
+      return tone in ['precise', 'balanced', 'creative', 'concise', 'socratic'];
+    }
+
+    function isValidTheme(theme) {
+      return theme in ['light', 'dark', 'system'];
+    }
+
+    function isValidFontSize(size) {
+      return size in ['compact', 'comfortable', 'large'];
+    }
+
+    function isValidTtsVoice(voice) {
+      return voice in ['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr'];
+    }
+
+    function isValidDirectness(level) {
+      return level in ['standard', 'direct', 'minimal_guardrails'];
+    }
+
+    function isValidResponseLength(len) {
+      return len in ['brief', 'balanced', 'detailed'];
+    }
+
+    function isValidWarmth(level) {
+      return level in ['warm', 'balanced', 'crisp'];
+    }
+
+    function isValidThinkingPolicy(policy) {
+      return policy in ['free', 'balanced', 'focused'];
+    }
+
+    function isValidCreativity(level) {
+      return level in ['grounded', 'balanced', 'inventive'];
+    }
+
+    function isValidMemoryCategory(category) {
+      return category in ['preference', 'project', 'goal', 'fact', 'style'];
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'theme', 'defaultMode', 'webSearchDefault',
+          'urlContextDefault', 'showThinkingDefault', 'sendOnEnter',
+          'tone', 'aboutUser', 'responseInstructions', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'theme', 'fontSize', 'defaultMode',
+          'webSearchDefault', 'urlContextDefault', 'showThinkingDefault',
+          'sendOnEnter', 'autoTitleChats', 'neuralVoiceEnabled', 'ttsVoice',
+          'tone', 'directness', 'responseLength', 'warmth', 'thinkingPolicy',
+          'creativityLevel', 'autoSaveMemories', 'memoryContextLimit',
+          'autoRunProjects', 'compactCodeFont', 'aboutUser',
+          'responseInstructions', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80))
+        && isValidTheme(data.theme)
+        && (!('fontSize' in data) || isValidFontSize(data.fontSize))
+        && isValidMode(data.defaultMode)
+        && data.webSearchDefault is bool
+        && data.urlContextDefault is bool
+        && data.showThinkingDefault is bool
+        && data.sendOnEnter is bool
+        && (!('autoTitleChats' in data) || data.autoTitleChats is bool)
+        && (!('neuralVoiceEnabled' in data) || data.neuralVoiceEnabled is bool)
+        && (!('ttsVoice' in data) || isValidTtsVoice(data.ttsVoice))
+        && isValidTone(data.tone)
+        && (!('directness' in data) || isValidDirectness(data.directness))
+        && (!('responseLength' in data) || isValidResponseLength(data.responseLength))
+        && (!('warmth' in data) || isValidWarmth(data.warmth))
+        && (!('thinkingPolicy' in data) || isValidThinkingPolicy(data.thinkingPolicy))
+        && (!('creativityLevel' in data) || isValidCreativity(data.creativityLevel))
+        && (!('autoSaveMemories' in data) || data.autoSaveMemories is bool)
+        && (!('memoryContextLimit' in data) || (data.memoryContextLimit is int && data.memoryContextLimit >= 5 && data.memoryContextLimit <= 30))
+        && (!('autoRunProjects' in data) || data.autoRunProjects is bool)
+        && (!('compactCodeFont' in data) || data.compactCodeFont is bool)
+        && data.aboutUser is string && data.aboutUser.size() <= 1500
+        && data.responseInstructions is string && data.responseInstructions.size() <= 1500
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data, userId, memoryId) {
+      return data.keys().hasAll(['id', 'ownerId', 'content', 'category', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'content', 'category', 'pinned', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == memoryId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 500
+        && isValidMemoryCategory(data.category)
+        && (!('pinned' in data) || data.pinned is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChat(data, chatId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'mode', 'pinned',
+          'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'mode', 'pinned',
+          'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == chatId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isValidMode(data.mode)
+        && data.pinned is bool
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSourcesList(sources) {
+      return sources is list
+        && sources.size() <= 20
+        && (sources.size() == 0 || (
+          sources[0] is map
+          && sources[0].keys().hasOnly(['title', 'url'])
+          && sources[0].url is string && sources[0].url.size() <= 1000
+          && (!('title' in sources[0]) || (sources[0].title is string && sources[0].title.size() <= 300))
+        ));
+    }
+
+    function isValidAttachmentNames(names) {
+      return names is list
+        && names.size() <= 5
+        && (names.size() == 0 || (names[0] is string && names[0].size() <= 200));
+    }
+
+    function isValidMessage(data, chatId, messageId) {
+      return data.keys().hasAll(['id', 'chatId', 'ownerId', 'role', 'content', 'mode', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'chatId', 'ownerId', 'role', 'content', 'thinking',
+          'thinkingDurationMs', 'mode', 'modelName', 'sources',
+          'attachmentNames', 'createdAt'
+        ])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.chatId is string && data.chatId == chatId && isValidId(data.chatId)
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 100000
+        && (!('thinking' in data) || (data.thinking is string && data.thinking.size() <= 50000))
+        && (!('thinkingDurationMs' in data) || (data.thinkingDurationMs is number && data.thinkingDurationMs >= 0 && data.thinkingDurationMs <= 600000))
+        && isValidMode(data.mode)
+        && (!('modelName' in data) || (data.modelName is string && data.modelName.size() <= 64))
+        && (!('sources' in data) || isValidSourcesList(data.sources))
+        && (!('attachmentNames' in data) || isValidAttachmentNames(data.attachmentNames))
+        && data.createdAt is timestamp;
+    }
+
+    function isChatOwner(chatId) {
+      return exists(/databases/$(database)/documents/chats/$(chatId))
+        && get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Private Profile (PII isolated to owner)
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+
+      // ------------------------------------------------------------------
+      // /users/{userId}/settings/{settingId} — Brain & UI Preferences
+      // ------------------------------------------------------------------
+      match /settings/{settingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(settingId) && settingId == 'preferences' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'theme', 'fontSize', 'defaultMode', 'webSearchDefault',
+            'urlContextDefault', 'showThinkingDefault', 'sendOnEnter',
+            'autoTitleChats', 'neuralVoiceEnabled', 'ttsVoice', 'tone',
+            'directness', 'responseLength', 'warmth', 'thinkingPolicy',
+            'creativityLevel', 'autoSaveMemories', 'memoryContextLimit',
+            'autoRunProjects', 'compactCodeFont', 'aboutUser',
+            'responseInstructions', 'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+
+      // ------------------------------------------------------------------
+      // /users/{userId}/memories/{memoryId} — Long-Term User Memories
+      // ------------------------------------------------------------------
+      match /memories/{memoryId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemory(incoming(), userId, memoryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemory(incoming(), userId, memoryId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'pinned', 'updatedAt']);
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /chats/{chatId} — Conversation Threads
+    // ------------------------------------------------------------------
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(chatId)
+        && isValidChat(incoming(), chatId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(chatId)
+        && isValidChat(incoming(), chatId)
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['mode', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'lastMessagePreview', 'title', 'mode', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'lastMessagePreview', 'mode', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'lastMessagePreview', 'updatedAt'])
+        );
+
+      allow delete: if isVerified() && isValidId(chatId) && existing().ownerId == request.auth.uid;
+
+      // ------------------------------------------------------------------
+      // /chats/{chatId}/messages/{messageId} — Messages (Master Gate)
+      // ------------------------------------------------------------------
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && isChatOwner(chatId);
+
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isChatOwner(chatId);
+
+        allow create: if isVerified()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), chatId, messageId)
+          && incoming().createdAt == request.time
+          && isChatOwner(chatId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && isChatOwner(chatId);
+      }
+    }
+  }
+}
